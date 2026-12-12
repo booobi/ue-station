@@ -9,6 +9,16 @@ A VS Code extension to build, launch and track Unreal Engine projects.
 
 Windows first. Work in progress.
 
+## Development
+
+```
+npm install
+npm test        # type-check, compile and run unit tests (node:test)
+npm run build   # bundle to dist/extension.js
+```
+
+Press F5 in VS Code to launch an Extension Development Host.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).

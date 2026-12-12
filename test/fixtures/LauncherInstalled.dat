@@ -1,0 +1,28 @@
+{
+	"InstallationList": [
+		{
+			"InstallLocation": "C:\\Engines\\UE_5.7",
+			"NamespaceId": "ue",
+			"ItemId": "c5c30696e4e0482f9c0a170873975230",
+			"ArtifactId": "FabPlugin_5.7",
+			"AppVersion": "5.7.0-47537391+++UE5+Release-5.7-0.0.15-59183337-Windows",
+			"AppName": "FabPlugin_5.7"
+		},
+		{
+			"InstallLocation": "C:\\Engines\\UE_5.7",
+			"NamespaceId": "ue",
+			"ItemId": "7299c1cd206b4bb58658a98199b66860",
+			"ArtifactId": "UE_5.7",
+			"AppVersion": "5.7.4-51494982+++UE5+Release-5.7-Windows",
+			"AppName": "UE_5.7"
+		},
+		{
+			"InstallLocation": "C:\\Engines\\UE_5.4",
+			"NamespaceId": "ue",
+			"ItemId": "0000",
+			"ArtifactId": "UE_5.4",
+			"AppVersion": "5.4.4-35576357+++UE5+Release-5.4-Windows",
+			"AppName": "UE_5.4"
+		}
+	]
+}

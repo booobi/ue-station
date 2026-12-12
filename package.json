@@ -1,0 +1,67 @@
+{
+  "name": "ue-station",
+  "displayName": "UE Station",
+  "description": "Build, launch and track Unreal Engine projects from VS Code.",
+  "version": "0.0.1",
+  "publisher": "booobi",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/booobi/ue-station.git"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "unreal",
+    "unreal engine",
+    "uproject",
+    "gamedev"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "configuration": {
+      "title": "UE Station",
+      "properties": {
+        "ueStation.enginePathOverrides": {
+          "type": "object",
+          "default": {},
+          "additionalProperties": {
+            "type": "string"
+          },
+          "markdownDescription": "Engine root folders to use instead of automatic discovery. Keys are either a `.uproject` path or an `EngineAssociation` value (e.g. `5.7` or a source-build GUID); values are the engine root (the folder that contains `Engine`)."
+        },
+        "ueStation.buildConfiguration": {
+          "type": "string",
+          "default": "Development",
+          "enum": [
+            "DebugGame",
+            "Development",
+            "Shipping"
+          ],
+          "description": "Configuration used when building the editor target."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc -p . --noEmit",
+    "pretest": "tsc -p .",
+    "test": "node --test \"out/test/**/*.test.js\"",
+    "vscode:prepublish": "node esbuild.mjs --production"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "~1.90.0",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.6.0"
+  }
+}
