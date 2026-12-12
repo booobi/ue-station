@@ -3,17 +3,19 @@ import { spawn } from 'child_process';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import type { CurrentProject, ProjectInfo } from './current';
+import type { CurrentProject } from './current';
 import { findEditorProcesses } from './editorProcess';
-import { defaultEngineHost, findEngine, normalizeEngineRoot, type EngineInstall } from './engine';
+import { defaultEngineHost, findEngine, normalizeEngineRoot } from './engine';
 import { quote, revealTaskTerminal, runCommandTask } from './processTask';
-import { hasProjectBinaries, latestEditorLog, type UProject } from './project';
+import { hasProjectBinaries, latestEditorLog } from './project';
 import { samePath, type State } from './state';
-import { pickProject, selectProject, warnIfEngineMissing } from './views/setup';
+import { pickProject, requireProject, selectProject, warnIfEngineMissing } from './views/setup';
+import type { BuildService } from './build';
 
 export interface CommandDeps {
   state: State;
   current: CurrentProject;
+  builds: BuildService;
 }
 
 export function registerCommands(deps: CommandDeps): vscode.Disposable[] {
@@ -31,27 +33,9 @@ export function registerCommands(deps: CommandDeps): vscode.Disposable[] {
     reg('ueStation.openEditor', () => openEditor(deps)),
     reg('ueStation.regenerateProjectFiles', () => regenerateProjectFiles(deps)),
     reg('ueStation.openLog', () => openLatestLog(deps)),
+    reg('ueStation.build', () => deps.builds.build()),
+    reg('ueStation.showBuild', () => deps.builds.showBuild()),
   ];
-}
-
-/** The resolved project and engine, or undefined after telling the user what is missing. */
-export function requireProject(current: CurrentProject): { info: ProjectInfo; project: UProject; engine: EngineInstall } | undefined {
-  const info = current.info;
-  if (!info) {
-    void vscode.window
-      .showInformationMessage('UE Station: no Unreal project picked.', 'Pick Project…')
-      .then((c) => c && vscode.commands.executeCommand('ueStation.pickProject'));
-    return undefined;
-  }
-  if (!info.project) {
-    void vscode.window.showErrorMessage(`UE Station: ${info.error}`);
-    return undefined;
-  }
-  if (!info.engine?.found) {
-    warnIfEngineMissing(info);
-    return undefined;
-  }
-  return { info, project: info.project, engine: info.engine.engine };
 }
 
 async function openEditor({ current }: CommandDeps): Promise<void> {
@@ -89,15 +73,15 @@ async function openEditor({ current }: CommandDeps): Promise<void> {
   vscode.window.setStatusBarMessage(`$(rocket) Opening ${info.name} in Unreal Editor…`, 8000);
 }
 
-async function regenerateProjectFiles({ current }: CommandDeps): Promise<void> {
+async function regenerateProjectFiles({ current }: CommandDeps): Promise<boolean> {
   const ctx = requireProject(current);
-  if (!ctx) return;
+  if (!ctx) return false;
   const { info, project, engine } = ctx;
   if (info.blueprintOnly) {
     void vscode.window.showInformationMessage(
       `UE Station: ${info.name} is Blueprint-only; there are no C++ project files to generate.`,
     );
-    return;
+    return false;
   }
   const result = await runCommandTask({
     name: `Regenerate Project Files: ${info.name}`,
@@ -107,19 +91,23 @@ async function regenerateProjectFiles({ current }: CommandDeps): Promise<void> {
     cwd: project.dir,
     reveal: vscode.TaskRevealKind.Silent,
   });
-  if (result.exitCode === undefined) return;
+  if (result.exitCode === undefined) return false;
   if (result.exitCode !== 0) {
     void vscode.window
       .showErrorMessage(`UE Station: generating project files failed (exit code ${result.exitCode}).`, 'Show Output')
       .then((c) => c && revealTaskTerminal(`Regenerate Project Files: ${info.name}`));
-    return;
+    return false;
   }
   const workspaceFile = path.join(project.dir, `${project.name}.code-workspace`);
   const actions = (await exists(workspaceFile)) ? ['Open Workspace'] : [];
-  const choice = await vscode.window.showInformationMessage(`UE Station: project files regenerated for ${info.name}.`, ...actions);
-  if (choice === 'Open Workspace') {
-    await vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(workspaceFile), { forceNewWindow: false });
-  }
+  void vscode.window
+    .showInformationMessage(`UE Station: project files regenerated for ${info.name}.`, ...actions)
+    .then((choice) => {
+      if (choice === 'Open Workspace') {
+        void vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(workspaceFile), { forceNewWindow: false });
+      }
+    });
+  return true;
 }
 
 async function openLatestLog({ current }: CommandDeps): Promise<void> {

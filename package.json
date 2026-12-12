@@ -70,6 +70,17 @@
         "command": "ueStation.openLog",
         "title": "Open Latest Editor Log",
         "category": "UE Station"
+      },
+      {
+        "command": "ueStation.build",
+        "title": "Build Editor Target",
+        "category": "UE Station",
+        "icon": "$(tools)"
+      },
+      {
+        "command": "ueStation.showBuild",
+        "title": "Show Running Build",
+        "category": "UE Station"
       }
     ],
     "taskDefinitions": [
@@ -154,6 +165,14 @@
         {
           "command": "ueStation.openLog",
           "when": "ueStation.hasProject"
+        },
+        {
+          "command": "ueStation.build",
+          "when": "ueStation.canBuild"
+        },
+        {
+          "command": "ueStation.showBuild",
+          "when": "ueStation.building"
         }
       ]
     },
@@ -187,11 +206,13 @@
     "typecheck": "tsc -p . --noEmit",
     "pretest": "tsc -p .",
     "test": "node --test \"out/test/**/*.test.js\"",
-    "vscode:prepublish": "node esbuild.mjs --production"
+    "vscode:prepublish": "node esbuild.mjs --production",
+    "test:integration": "node esbuild.mjs && tsc -p . && node out/test/integration/runIntegration.js"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/vscode": "~1.90.0",
+    "@vscode/test-electron": "^3.1.0",
     "esbuild": "^0.24.0",
     "typescript": "^5.6.0"
   }

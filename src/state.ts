@@ -36,54 +36,73 @@ export class State implements vscode.Disposable {
   /** Fires with the .uproject path whose engine override changed. */
   readonly onDidChangeEngineOverride = this.overrideEmitter.event;
 
+  /**
+   * This window's view of the stored values. Reads come from here, not from the memento: globalState can
+   * briefly hand back an older snapshot after quick successive writes, which would undo a selection.
+   */
+  private readonly cache = new Map<string, unknown>();
+
   constructor(private readonly memento: vscode.Memento) {}
 
+  private read<T>(k: string): T | undefined;
+  private read<T>(k: string, fallback: T): T;
+  private read<T>(k: string, fallback?: T): T | undefined {
+    if (!this.cache.has(k)) this.cache.set(k, this.memento.get<T>(k));
+    const v = this.cache.get(k) as T | undefined;
+    return v === undefined ? fallback : v;
+  }
+
+  private write(k: string, value: unknown): Thenable<void> {
+    this.cache.set(k, value);
+    return this.memento.update(k, value);
+  }
+
   get selectedProject(): string | undefined {
-    return this.memento.get<string>(KEYS.selected);
+    return this.read<string>(KEYS.selected);
   }
 
   /** Most recent first, at most MAX_RECENT_PROJECTS, including the selected project. */
   get recentProjects(): string[] {
-    return this.memento.get<string[]>(KEYS.recent, []);
+    return this.read<string[]>(KEYS.recent, []);
   }
 
   async selectProject(uprojectPath: string): Promise<void> {
     const p = path.resolve(uprojectPath);
     const recent = [p, ...this.recentProjects.filter((r) => !samePath(r, p))].slice(0, MAX_RECENT_PROJECTS);
-    await this.memento.update(KEYS.recent, recent);
+    await this.write(KEYS.recent, recent);
     const changed = !this.selectedProject || !samePath(this.selectedProject, p);
-    await this.memento.update(KEYS.selected, p);
+    await this.write(KEYS.selected, p);
     if (changed) this.projectEmitter.fire(p);
   }
 
   async clearProject(): Promise<void> {
     if (this.selectedProject === undefined) return;
-    await this.memento.update(KEYS.selected, undefined);
+    await this.write(KEYS.selected, undefined);
     this.projectEmitter.fire(undefined);
   }
 
   async removeRecent(uprojectPath: string): Promise<void> {
-    await this.memento.update(
+    await this.write(
       KEYS.recent,
       this.recentProjects.filter((r) => !samePath(r, uprojectPath)),
     );
   }
 
   getEngineOverride(uprojectPath: string): string | undefined {
-    return this.memento.get<Record<string, string>>(KEYS.overrides, {})[key(uprojectPath)];
+    return this.read<Record<string, string>>(KEYS.overrides, {})[key(uprojectPath)];
   }
 
   async setEngineOverride(uprojectPath: string, engineRoot: string | undefined): Promise<void> {
-    const all = { ...this.memento.get<Record<string, string>>(KEYS.overrides, {}) };
+    const all = { ...this.read<Record<string, string>>(KEYS.overrides, {}) };
     if (engineRoot) all[key(uprojectPath)] = engineRoot;
     else delete all[key(uprojectPath)];
-    await this.memento.update(KEYS.overrides, all);
+    await this.write(KEYS.overrides, all);
     this.overrideEmitter.fire(path.resolve(uprojectPath));
   }
 
   /** Newest first. */
   getBuilds(uprojectPath: string): BuildRecord[] {
-    return this.memento.get<Record<string, BuildRecord[]>>(KEYS.builds, {})[key(uprojectPath)] ?? [];
+    return this.read<Record<string, BuildRecord[]>>(KEYS.builds, {})[key(uprojectPath)] ?? [];
   }
 
   lastBuild(uprojectPath: string): BuildRecord | undefined {
@@ -91,12 +110,12 @@ export class State implements vscode.Disposable {
   }
 
   async addBuild(uprojectPath: string, record: BuildRecord): Promise<void> {
-    const all = { ...this.memento.get<Record<string, BuildRecord[]>>(KEYS.builds, {}) };
+    const all = { ...this.read<Record<string, BuildRecord[]>>(KEYS.builds, {}) };
     const k = key(uprojectPath);
     all[k] = [record, ...(all[k] ?? [])]
       .sort((a, b) => b.start - a.start)
       .slice(0, MAX_BUILDS_PER_PROJECT);
-    await this.memento.update(KEYS.builds, all);
+    await this.write(KEYS.builds, all);
     this.buildsEmitter.fire(path.resolve(uprojectPath));
   }
 

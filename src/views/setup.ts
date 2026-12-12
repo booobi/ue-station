@@ -2,7 +2,8 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
 import type { CurrentProject, ProjectInfo } from '../current';
-import { readUProject } from '../project';
+import type { EngineInstall } from '../engine';
+import { readUProject, type UProject } from '../project';
 import type { State } from '../state';
 
 export function registerContextKeys(current: CurrentProject): vscode.Disposable {
@@ -56,4 +57,24 @@ export function warnIfEngineMissing(info: ProjectInfo | undefined): void {
   void vscode.window
     .showWarningMessage(`UE Station: ${reason}`, 'Locate Engine…')
     .then((choice) => choice && vscode.commands.executeCommand('ueStation.locateEngine'));
+}
+
+/** The resolved project and engine, or undefined after telling the user what is missing. */
+export function requireProject(current: CurrentProject): { info: ProjectInfo; project: UProject; engine: EngineInstall } | undefined {
+  const info = current.info;
+  if (!info) {
+    void vscode.window
+      .showInformationMessage('UE Station: no Unreal project picked.', 'Pick Project…')
+      .then((c) => c && vscode.commands.executeCommand('ueStation.pickProject'));
+    return undefined;
+  }
+  if (!info.project) {
+    void vscode.window.showErrorMessage(`UE Station: ${info.error}`);
+    return undefined;
+  }
+  if (!info.engine?.found) {
+    warnIfEngineMissing(info);
+    return undefined;
+  }
+  return { info, project: info.project, engine: info.engine.engine };
 }

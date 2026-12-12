@@ -118,6 +118,7 @@ export class StatusBar implements vscode.Disposable {
 
 export function buildSummary(last: BuildRecord | undefined): string {
   if (!last) return 'Not built';
+  if (last.source === 'task' && last.exitCode === undefined) return `Build cancelled ${formatAgo(last.start)}`;
   const end = last.start + (last.durationMs ?? 0);
   const mark = last.exitCode === undefined ? '' : last.exitCode === 0 ? ' ✓' : ' ✗';
   return `Built ${formatAgo(end)}${mark}`;
