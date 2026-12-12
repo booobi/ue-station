@@ -8,3 +8,7 @@ A VS Code extension to build, launch and track Unreal Engine projects.
 - Finds the engine from the project's `EngineAssociation` (registry, Epic Games Launcher, source builds), with a manual override.
 
 Windows first. Work in progress.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
