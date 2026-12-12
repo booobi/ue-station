@@ -26,6 +26,95 @@
     "onStartupFinished"
   ],
   "contributes": {
+    "commands": [
+      {
+        "command": "ueStation.pickProject",
+        "title": "Pick Unreal Project…",
+        "category": "UE Station",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "ueStation.switchProject",
+        "title": "Switch Project…",
+        "category": "UE Station",
+        "icon": "$(arrow-swap)"
+      },
+      {
+        "command": "ueStation.clearProject",
+        "title": "Clear Project",
+        "category": "UE Station"
+      },
+      {
+        "command": "ueStation.locateEngine",
+        "title": "Locate Engine…",
+        "category": "UE Station"
+      },
+      {
+        "command": "ueStation.refresh",
+        "title": "Refresh",
+        "category": "UE Station",
+        "icon": "$(refresh)"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "ueStation",
+          "title": "UE Station",
+          "icon": "resources/ue-station.svg"
+        }
+      ]
+    },
+    "views": {
+      "ueStation": [
+        {
+          "id": "ueStation.sidebar",
+          "name": "UE Station",
+          "icon": "resources/ue-station.svg"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "ueStation.sidebar",
+        "contents": "Pick the .uproject file of the Unreal project you want to work with. UE Station remembers it, whatever folder is open.\n[Pick Unreal Project…](command:ueStation.pickProject)",
+        "when": "!ueStation.hasProject"
+      },
+      {
+        "view": "ueStation.sidebar",
+        "contents": "The project file could not be read.\n[Pick Another Project…](command:ueStation.switchProject)\n[Retry](command:ueStation.refresh)",
+        "when": "ueStation.hasProject && ueStation.projectInvalid"
+      },
+      {
+        "view": "ueStation.sidebar",
+        "contents": "The Unreal Engine this project uses was not found. Point UE Station at the engine folder, or install the engine and refresh.\n[Locate Engine…](command:ueStation.locateEngine)\n[Refresh](command:ueStation.refresh)\n[Switch Project…](command:ueStation.switchProject)",
+        "when": "ueStation.hasProject && ueStation.engineMissing"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "ueStation.switchProject",
+          "when": "view == ueStation.sidebar && ueStation.hasProject",
+          "group": "navigation@1"
+        },
+        {
+          "command": "ueStation.refresh",
+          "when": "view == ueStation.sidebar",
+          "group": "navigation@9"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "ueStation.clearProject",
+          "when": "ueStation.hasProject"
+        },
+        {
+          "command": "ueStation.locateEngine",
+          "when": "ueStation.hasProject"
+        }
+      ]
+    },
     "configuration": {
       "title": "UE Station",
       "properties": {
