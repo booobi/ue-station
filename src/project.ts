@@ -173,6 +173,40 @@ export async function resolveEditorTarget(project: UProject): Promise<string | u
   return chooseEditorTarget(project.name, await readTargets(project));
 }
 
+/** `<project>/Saved/Logs/<Name>.log` if present, else the most recently written log there. */
+export async function latestEditorLog(projectDir: string, name: string): Promise<string | undefined> {
+  const dir = path.join(projectDir, 'Saved', 'Logs');
+  let entries: string[];
+  try {
+    entries = (await fs.readdir(dir)).filter((f) => f.toLowerCase().endsWith('.log'));
+  } catch {
+    return undefined;
+  }
+  const stats = await Promise.all(
+    entries.map(async (f) => {
+      const full = path.join(dir, f);
+      try {
+        return { full, f, mtime: (await fs.stat(full)).mtimeMs };
+      } catch {
+        return undefined;
+      }
+    }),
+  );
+  const logs = stats.filter((s): s is NonNullable<typeof s> => !!s).sort((a, b) => b.mtime - a.mtime);
+  // The editor always writes the current session to <Name>.log and rotates older ones to <Name>-backup-*.log.
+  return (logs.find((l) => l.f.toLowerCase() === `${name.toLowerCase()}.log`) ?? logs[0])?.full;
+}
+
+/** Whether the project's editor module DLLs exist (i.e. it has been compiled at least once). */
+export async function hasProjectBinaries(project: UProject): Promise<boolean> {
+  try {
+    const files = await fs.readdir(path.join(project.dir, 'Binaries', 'Win64'));
+    return files.some((f) => /^UnrealEditor-.*\.dll$/i.test(f));
+  } catch {
+    return false;
+  }
+}
+
 function stripBom(text: string): string {
   return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
 }

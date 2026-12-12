@@ -54,6 +54,36 @@
         "title": "Refresh",
         "category": "UE Station",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "ueStation.openEditor",
+        "title": "Open in Unreal Editor",
+        "category": "UE Station",
+        "icon": "$(rocket)"
+      },
+      {
+        "command": "ueStation.regenerateProjectFiles",
+        "title": "Regenerate Project Files",
+        "category": "UE Station"
+      },
+      {
+        "command": "ueStation.openLog",
+        "title": "Open Latest Editor Log",
+        "category": "UE Station"
+      }
+    ],
+    "taskDefinitions": [
+      {
+        "type": "ueStation",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "What the task does: build or projectfiles."
+          }
+        }
       }
     ],
     "viewsContainers": {
@@ -111,6 +141,18 @@
         },
         {
           "command": "ueStation.locateEngine",
+          "when": "ueStation.hasProject"
+        },
+        {
+          "command": "ueStation.openEditor",
+          "when": "ueStation.hasProject"
+        },
+        {
+          "command": "ueStation.regenerateProjectFiles",
+          "when": "ueStation.canBuild"
+        },
+        {
+          "command": "ueStation.openLog",
           "when": "ueStation.hasProject"
         }
       ]

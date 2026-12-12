@@ -1,10 +1,13 @@
 import { strict as assert } from 'assert';
+import * as fsp from 'fs/promises';
+import * as os from 'os';
 import * as path from 'path';
 import { describe, it } from 'node:test';
 import {
   chooseEditorTarget,
   classifyEngineAssociation,
   isBlueprintOnly,
+  latestEditorLog,
   parseTargetType,
   parseUProject,
   ProjectParseError,
@@ -76,6 +79,30 @@ describe('readUProject', () => {
     assert.deepEqual(p.modules.map((m) => m.name), ['Ok']);
     assert.deepEqual(p.plugins, []);
     assert.equal(p.engineAssociation, '');
+  });
+});
+
+describe('latestEditorLog', () => {
+  it('prefers <Name>.log, else the newest log, else undefined', async () => {
+    const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'ue-station-'));
+    try {
+      assert.equal(await latestEditorLog(dir, 'Game'), undefined);
+      const logs = path.join(dir, 'Saved', 'Logs');
+      await fsp.mkdir(logs, { recursive: true });
+      const write = async (f: string, ageS: number) => {
+        await fsp.writeFile(path.join(logs, f), 'x');
+        const t = new Date(Date.now() - ageS * 1000);
+        await fsp.utimes(path.join(logs, f), t, t);
+      };
+      await write('Game-backup-2026.01.01.log', 100);
+      await write('Other.log', 50);
+      await write('notes.txt', 1);
+      assert.equal(await latestEditorLog(dir, 'Game'), path.join(logs, 'Other.log'));
+      await write('Game.log', 200);
+      assert.equal(await latestEditorLog(dir, 'game'), path.join(logs, 'Game.log'));
+    } finally {
+      await fsp.rm(dir, { recursive: true, force: true });
+    }
   });
 });
 
