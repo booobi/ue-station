@@ -135,6 +135,16 @@
     "menus": {
       "view/title": [
         {
+          "command": "ueStation.build",
+          "when": "view == ueStation.sidebar && ueStation.canBuild && !ueStation.building",
+          "group": "navigation@0"
+        },
+        {
+          "command": "ueStation.openEditor",
+          "when": "view == ueStation.sidebar && ueStation.hasProject && !ueStation.engineMissing && !ueStation.projectInvalid",
+          "group": "navigation@0"
+        },
+        {
           "command": "ueStation.switchProject",
           "when": "view == ueStation.sidebar && ueStation.hasProject",
           "group": "navigation@1"
@@ -143,6 +153,16 @@
           "command": "ueStation.refresh",
           "when": "view == ueStation.sidebar",
           "group": "navigation@9"
+        },
+        {
+          "command": "ueStation.locateEngine",
+          "when": "view == ueStation.sidebar && ueStation.hasProject",
+          "group": "more@1"
+        },
+        {
+          "command": "ueStation.clearProject",
+          "when": "view == ueStation.sidebar && ueStation.hasProject",
+          "group": "more@2"
         }
       ],
       "commandPalette": [
@@ -207,12 +227,14 @@
     "pretest": "tsc -p .",
     "test": "node --test \"out/test/**/*.test.js\"",
     "vscode:prepublish": "node esbuild.mjs --production",
-    "test:integration": "node esbuild.mjs && tsc -p . && node out/test/integration/runIntegration.js"
+    "test:integration": "node esbuild.mjs && tsc -p . && node out/test/integration/runIntegration.js",
+    "package": "node --experimental-require-module node_modules/@vscode/vsce/vsce package --no-dependencies"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/vscode": "~1.90.0",
     "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.24.0",
     "typescript": "^5.6.0"
   }

@@ -53,10 +53,22 @@ project, building disabled.
 - `src/commands.ts` — command handlers.
 - `src/build.ts` — build tasks, history, DLL watcher, editor-running check.
 - `src/editorProcess.ts` — find/close `UnrealEditor.exe` processes for a given .uproject.
+- `src/current.ts` — the selected project resolved once (.uproject, engine lookup, editor target); UI reads from it.
+- `src/processTask.ts` — runs Build.bat as a VS Code task via a pseudoterminal (`cmd /s /c "…"`), so quoting of
+  paths with spaces is exact and start/duration/exit code are known. `src/commandLine.ts` — quoting (no `vscode`).
+- `src/format.ts` — relative times, durations, short engine version (no `vscode`).
+- `src/platform/windowsRegistry.ts`, `src/platform/windowsProcesses.ts` — all Windows-specific access (reg.exe,
+  PowerShell/CIM, taskkill).
 - `src/views/statusBar.ts`, `src/views/sidebar.ts`, `src/views/setup.ts` — UI; setup sets context keys
-  `ueStation.hasProject`, `ueStation.engineMissing`.
-- `test/` — `project.test.ts`, `engine.test.ts`, `fixtures/` (C++, Blueprint-only, GUID engine, malformed .uproject,
-  sample LauncherInstalled.dat).
+  `ueStation.hasProject`, `ueStation.projectInvalid`, `ueStation.engineMissing`, `ueStation.canBuild`
+  (build.ts sets `ueStation.building`).
+- `test/` — `project.test.ts`, `engine.test.ts`, `format.test.ts`, `editorProcess.test.ts`, `fixtures/` (C++,
+  Blueprint-only, GUID engine, malformed .uproject, sample LauncherInstalled.dat).
+- `test/integration/` — runs inside a downloaded VS Code (`npm run test:integration`) against a fake engine whose
+  Build.bat records its arguments; `activate()` returns `{ state, current, builds, sidebar }` for it.
+- `State` keeps an in-memory copy of its values: globalState can briefly return an older snapshot after quick
+  successive writes (seen in the integration test).
+- `npm run package` builds the `.vsix` (vsce runs with `--experimental-require-module` for Node < 22.12).
 
 Stack: TypeScript, esbuild, no runtime dependencies.
 

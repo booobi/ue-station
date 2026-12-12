@@ -9,3 +9,4 @@ tsconfig.json
 CLAUDE.md
 **/*.map
 **/*.ts
+.gitignore

@@ -147,6 +147,23 @@ export async function run(): Promise<void> {
       assert.equal(doc?.uri.fsPath.toLowerCase(), path.join(logs, 'CppGame.log').toLowerCase());
     });
 
+    await step('sidebar shows project, actions and recent builds', async () => {
+      const top = api.sidebar.getChildren();
+      assert.deepEqual(top.map((n) => n.label), ['CppGame', 'Actions', 'Recent Builds']);
+      const project = api.sidebar.getChildren(top[0]);
+      assert.deepEqual(project.map((n) => n.label), [projectDir, 'UE 5.7.9', 'Modules', 'CppGameEditor', 'Plugins']);
+      assert.equal(api.sidebar.getChildren(project[2]).length, 2);
+      assert.deepEqual(api.sidebar.getChildren(project[4]).map((n) => [n.label, n.description]), [
+        ['ModelingToolsEditorMode', undefined],
+        ['PythonScriptPlugin', undefined],
+        ['OldPlugin', 'disabled'],
+      ]);
+      const actions = api.sidebar.getChildren(top[1]).map((n) => n.command?.command);
+      assert.ok(actions.includes('ueStation.build') && actions.includes('ueStation.openEditor'));
+      const builds = api.sidebar.getChildren(top[2]).map((n) => n.label);
+      assert.deepEqual(builds, ['Built elsewhere', 'Failed (exit 6)', 'Succeeded']);
+    });
+
     await step('a Blueprint-only project cannot be built', async () => {
       const bp = path.join(tmp, 'Bp Game', 'BlueprintGame.uproject');
       fs.cpSync(path.join(fixtures, 'BlueprintGame'), path.dirname(bp), { recursive: true });
@@ -165,6 +182,7 @@ export async function run(): Promise<void> {
       const info = await api.current.refresh();
       assert.equal(info?.engine?.found, false);
       assert.equal(await vscode.commands.executeCommand<boolean>('ueStation.build'), false);
+      assert.deepEqual(api.sidebar.getChildren(), [], 'tree is empty so the welcome view shows');
     });
 
     await step('clearing the project keeps the recent list', async () => {
